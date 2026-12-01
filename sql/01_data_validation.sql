@@ -6,7 +6,9 @@ Project: TheLook Growth Analysis
 Purpose: Confirm the data is complete before analysis. Checks row counts, date ranges,
          duplicates and status values.
 Dataset: bigquery-public-data.thelook_ecommerce
-Cutoff: orders created on or before 2026-10-31
+Cutoff:   orders created on or before 2026-10-31
+Data pulled: 2026-12-01 (TheLook updates statuses after
+                the fact; figures may shift on re-run)
 ============================================ */
 /*------------------------------------------
   Check 1: Date range and volume of orders
