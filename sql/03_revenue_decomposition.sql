@@ -7,6 +7,10 @@
                purchase) or Returning (any later month)
             3) Sum revenue by label
    Finding: [in progress] 61,376 paying customers before cutoff.
+
+   Rules:    Cutoff: created_at < '2026-11-01'
+             Revenue: status IN ('Shipped','Complete','Processing')
+             (both defined in 01_data_validation.sql)
    ------------------------------------------------------------ */
 
 /*------------------------------------------------------------
