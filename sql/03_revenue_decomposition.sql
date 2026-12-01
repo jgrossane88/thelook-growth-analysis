@@ -58,3 +58,39 @@ SELECT
 FROM items
 GROUP BY order_month
 ORDER BY order_month DESC;
+
+/* ==========================================================
+   Query 2: Revenue growth by traffic source
+   Finding: Finding: Last 12 months (Nov 2025 - Oct 2026) vs. prior 12:
+            revenue +73.4% ($1.61M -> $2.79M). Growth is even
+            across channels (+67% to +81%); channel mix unchanged
+            (Search 70.3% -> 70.8% of revenue). No single channel
+            drives the acceleration. Risk: ~71% of revenue
+            depends on Search.
+  ============================================================ */
+WITH by_source AS (
+  SELECT
+    u.traffic_source AS traffic_source,
+    SUM(CASE WHEN oi.created_at <  '2025-11-01' THEN oi.sale_price ELSE 0 END) AS revenue_prior_12m,
+    SUM(CASE WHEN oi.created_at >= '2025-11-01'       THEN oi.sale_price ELSE 0 END) AS revenue_last_12m
+  FROM `bigquery-public-data.thelook_ecommerce.order_items` oi
+  JOIN `bigquery-public-data.thelook_ecommerce.users` u
+    ON  oi.user_id = u.id
+  WHERE oi.status IN ('Shipped', 'Complete', 'Processing')
+    AND oi.created_at >= '2024-11-01'
+    AND oi.created_at <  '2026-11-01'
+  GROUP BY traffic_source
+)
+
+SELECT
+  traffic_source,
+  ROUND(revenue_prior_12m, 2) AS revenue_prior_12m,
+  ROUND(revenue_last_12m, 2)  AS revenue_last_12m,
+  ROUND(SAFE_DIVIDE(revenue_last_12m - revenue_prior_12m, revenue_prior_12m) * 100, 1) AS growth_pct,
+  ROUND(SAFE_DIVIDE(
+    revenue_last_12m - revenue_prior_12m,
+    SUM(revenue_last_12m - revenue_prior_12m) OVER ()
+  ) * 100, 1) AS share_of_increase_pct
+FROM by_source
+ORDER BY revenue_last_12m DESC;
+
