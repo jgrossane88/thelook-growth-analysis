@@ -94,3 +94,71 @@ SELECT
 FROM by_source
 ORDER BY revenue_last_12m DESC;
 
+/* ==========================================================
+   Query 3: Revenue growth by country
+   Findings:Growth even across top markets (+58% to +85%,
+            avg +73.4%). Revenue concentrated: China 34%,
+            US 23%, Brasil 14% (top 3 = 71% of revenue and
+            71% of growth).
+  ============================================================ */
+WITH by_country AS (
+  SELECT
+    u.country AS country,
+    SUM(CASE WHEN oi.created_at <  '2025-11-01' THEN oi.sale_price ELSE 0 END) AS revenue_prior_12m,
+    SUM(CASE WHEN oi.created_at >= '2025-11-01' THEN oi.sale_price ELSE 0 END) AS revenue_last_12m
+  FROM `bigquery-public-data.thelook_ecommerce.order_items` oi
+  JOIN `bigquery-public-data.thelook_ecommerce.users` u
+    ON oi.user_id = u.id
+  WHERE oi.status IN ('Shipped', 'Complete', 'Processing')
+    AND oi.created_at >= '2024-11-01'
+    AND oi.created_at <  '2026-11-01'
+  GROUP BY country
+)
+-- by_country has: country, revenue_prior_12m, revenue_last_12m
+SELECT
+  country,
+  ROUND(revenue_prior_12m, 2) AS revenue_prior_12m,
+  ROUND(revenue_last_12m, 2)  AS revenue_last_12m,
+  ROUND(SAFE_DIVIDE(revenue_last_12m - revenue_prior_12m, revenue_prior_12m) * 100, 1) AS growth_pct,
+  ROUND(SAFE_DIVIDE(
+    revenue_last_12m - revenue_prior_12m,
+    SUM(revenue_last_12m - revenue_prior_12m) OVER ()
+  ) * 100, 1) AS share_of_increase_pct
+FROM by_country
+ORDER BY revenue_last_12m DESC
+LIMIT 10;
+
+/* ==========================================================
+   Query 4: Revenue growth by product category
+   Findings: Most categories grew +65% to +80%. Laggards:
+            Suits & Sport Coats (+54.1%, 6th-largest category)
+            and Suits (+32.3%), so formalwear is underperforming.
+            Fast growers: Active (+90.6%, $125K), Maternity,
+            Plus, Pants & Capris (+87% to +96%). Small categories
+            (<$15K) excluded from conclusions due to volatility.
+  ============================================================ */
+WITH by_country AS (
+  SELECT
+    p.category AS category,
+    SUM(CASE WHEN oi.created_at <  '2025-11-01' THEN oi.sale_price ELSE 0 END) AS revenue_prior_12m,
+    SUM(CASE WHEN oi.created_at >= '2025-11-01' THEN oi.sale_price ELSE 0 END) AS revenue_last_12m
+  FROM `bigquery-public-data.thelook_ecommerce.order_items` oi
+  JOIN `bigquery-public-data.thelook_ecommerce.products` p
+    ON oi.product_id = p.id
+  WHERE oi.status IN ('Shipped', 'Complete', 'Processing')
+    AND oi.created_at >= '2024-11-01'
+    AND oi.created_at <  '2026-11-01'
+  GROUP BY category
+)
+
+SELECT
+  category,
+  ROUND(revenue_prior_12m, 2) AS revenue_prior_12m,
+  ROUND(revenue_last_12m, 2)  AS revenue_last_12m,
+  ROUND(SAFE_DIVIDE(revenue_last_12m - revenue_prior_12m, revenue_prior_12m) * 100, 1) AS growth_pct,
+  ROUND(SAFE_DIVIDE(
+    revenue_last_12m - revenue_prior_12m,
+    SUM(revenue_last_12m - revenue_prior_12m) OVER ()
+  ) * 100, 1) AS share_of_increase_pct
+FROM by_country
+ORDER BY revenue_last_12m DESC;
