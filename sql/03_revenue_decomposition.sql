@@ -24,5 +24,5 @@ WITH first_orders AS (
   GROUP BY user_id
 )
 SELECT COUNT(*) AS paying_customers
-FROM first_orders;;
+FROM first_orders;
 -----------------------------------------------------------*/
