@@ -81,6 +81,9 @@ Finding: 5 statuses across 169,886 items ($10.13M gross).
          Net revenue = $7.58M (74.9% of gross).
          Note: Processing items are booked but not yet
          shipped; some may still be cancelled.
+  Re-run 2026-12-01: net revenue $7.44M (was $7.58M on
+            2026-11-17). Statuses change after the sale as items
+            are cancelled or returned, so figures are a snapshot.
 --------------------------------------*/   
 SELECT status,
   COUNT(*) AS num_items,
